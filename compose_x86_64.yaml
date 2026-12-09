@@ -7,6 +7,13 @@ services:
     deploy:
       restart_policy:
         condition: on-failure
+    command:
+      - bash
+      - -c
+      - >
+        rm -f /home/frappe/frappe-bench/flow-server/*.pid;
+        (while true; do bench flow-server serve >> logs/flow-server.log 2>&1; sleep 2; done) &
+        exec start.sh
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
@@ -43,6 +50,7 @@ services:
         bench set-config -gp socketio_port $$SOCKETIO_PORT;
         bench set-config -g developer_mode 1;
         bench set-config -g server_script_enabled true;
+        bench set-config -g flow_server_manager supervisor;
     environment:
       DB_HOST: db
       DB_PORT: "3306"
@@ -135,8 +143,13 @@ services:
     deploy:
       restart_policy:
         condition: on-failure
+    entrypoint:
+      - bash
+      - -c
     command:
-      - nginx-entrypoint.sh
+      - >
+        sed -i -E 's|proxy_set_header Origin \$$proxy_x_forwarded_proto://\$$\{?FRAPPE_SITE_NAME_HEADER\}?;|proxy_set_header Origin \$$proxy_x_forwarded_proto://\$$host;|g' /templates/nginx/frappe.conf.template &&
+        exec nginx-entrypoint.sh
     environment:
       BACKEND: backend:8000
       FRAPPE_SITE_NAME_HEADER: frontend
