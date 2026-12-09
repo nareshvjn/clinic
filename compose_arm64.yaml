@@ -1,4 +1,4 @@
-9name: clinic
+name: clinic
 services:
   backend:
     image: nkvjn/healtherpnext-opd-arm64:latest
