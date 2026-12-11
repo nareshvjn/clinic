@@ -102,11 +102,8 @@ services:
         bench --site "$$SITE" set-config developer_mode 1;
         bench --site "$$SITE" set-config server_script_enabled 1;
         bench --site "$$SITE" install-app healthcare 2>/dev/null || bench --site "$$SITE" install-app marley 2>/dev/null || true;
-        bench --site "$$SITE" install-app frappe_whatsapp 2>/dev/null || true;
-        bench --site "$$SITE" install-app frappe_whatsapp_chatbot 2>/dev/null || true;
         bench --site "$$SITE" install-app opd_clinic_1 2>/dev/null || true;
         bench --site "$$SITE" migrate;
-        bench build;
         bench --site "$$SITE" clear-cache;
     depends_on:
       configurator:
@@ -138,7 +135,6 @@ services:
 
   frontend:
     image: nkvjn/healtherpnext-opd:latest
-    user: root
     networks:
       - clinic_network
     depends_on:
@@ -152,8 +148,9 @@ services:
       - -c
     command:
       - >
-        sed -i -E 's|proxy_set_header Origin \$$proxy_x_forwarded_proto://\$$\{?FRAPPE_SITE_NAME_HEADER\}?;|proxy_set_header Origin \$$proxy_x_forwarded_proto://\$$host;|g' /templates/nginx/frappe.conf.template &&
-        exec nginx-entrypoint.sh
+        sed -E 's|proxy_set_header Origin \$$proxy_x_forwarded_proto://\$$\{?FRAPPE_SITE_NAME_HEADER\}?;|proxy_set_header Origin \$$proxy_x_forwarded_proto://\$$host;|g' /templates/nginx/frappe.conf.template > /tmp/frappe.conf.template &&
+        sed 's|/templates/nginx/frappe.conf.template|/tmp/frappe.conf.template|g' "$$(command -v nginx-entrypoint.sh)" > /tmp/nginx-entrypoint.sh &&
+        exec bash /tmp/nginx-entrypoint.sh
     environment:
       BACKEND: backend:8000
       FRAPPE_SITE_NAME_HEADER: frontend
@@ -277,3 +274,4 @@ volumes:
 networks:
   clinic_network:
     driver: bridge
+    name: clinic_network
