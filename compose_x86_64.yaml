@@ -103,6 +103,8 @@ services:
         bench --site "$$SITE" set-config server_script_enabled 1;
         bench --site "$$SITE" install-app healthcare 2>/dev/null || bench --site "$$SITE" install-app marley 2>/dev/null || true;
         bench --site "$$SITE" install-app opd_clinic_1 2>/dev/null || true;
+#       bench --site "$$SITE" install-app frappe_whatsapp 2>/dev/null || true;
+#       bench --site "$$SITE" install-app frappe_whatsapp_chatbot 2>/dev/null || true;
         bench --site "$$SITE" migrate;
         bench --site "$$SITE" clear-cache;
     depends_on:
